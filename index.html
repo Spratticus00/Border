@@ -5,160 +5,161 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Batch photo and video borders</title>
 <meta name="claude:search" content="A tool for adding the same colored border to every photo and video in a batch. Upload many photos and videos, pick one border color and thickness, preview them all in a grid, and download them as a zip or one at a time. Border settings can be saved as named presets for later batches. Similar to a bulk photo frame or matting tool.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Border">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14161a,#eef0f3);--soft:light-dark(#f2f3f5,#1d2025);--line:light-dark(#d9dce1,#33373e);--mute:light-dark(#5b616b,#a3a9b3);--acc:#e8452c;--accInk:#fff}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1620);--ink:light-dark(#141b24,#eaf0f6);--muted:light-dark(#55606d,#a9b5c2);--mute:var(--muted);--acc:light-dark(#1e3a5f,#9cc0ea);--panel:light-dark(#eef2f7,#18222f);--soft:var(--panel);--line:light-dark(#d3dbe6,#30404f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700}
-h2{font-size:18px;margin:0 0 10px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
 button,input,select{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:600}
-button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-weight:600;cursor:pointer}
+button.pri{background:var(--acc);color:var(--bg)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header p{margin:0;color:var(--mute);max-width:60ch}
-.app{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin-top:18px}
-@media(min-width:900px){.app{grid-template-columns:340px minmax(0,1fr)}.panel{position:sticky;top:12px;align-self:start}}
-.panel{background:var(--soft);border-radius:16px;padding:18px;display:grid;gap:18px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-label.lab{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
-.sw{display:inline-flex;align-items:center;gap:8px;padding:0 12px 0 8px;background:var(--bg);font-weight:500}
-.sw i{width:24px;height:24px;border-radius:6px;display:block;border:1px solid #0003}
-.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
-input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
-input[type=text],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
-input[type=range]{flex:1;accent-color:var(--acc);height:44px}
-#thickNum{width:90px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:var(--bg)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-.presets{display:grid;gap:8px}
-.big{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:120px;display:grid;place-items:center;padding:10px}
-.big span{color:var(--mute);font-size:14px;text-align:center}
-.big canvas{max-width:100%;max-height:260px;width:auto;height:auto;display:block;box-shadow:0 1px 4px rgb(0 0 0/.15)}
-@media(max-width:899px){.app main{order:-1}}
-.pre{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
-.pre .dot{width:22px;height:22px;border-radius:5px;flex:none;border:1px solid var(--line)}
-.pre .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;text-align:start;padding:0 4px}
-.pre .del{min-height:36px;padding:0 10px;font-weight:400}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+header p{color:var(--muted);margin:8px 0 0}
+h1{font-size:clamp(30px,6vw,44px)}
+section h2{font-size:22px;margin-bottom:10px}
+.drop{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px;border:2px dashed var(--line);border-radius:14px;background:var(--panel)}
+.drop.over{border-color:var(--acc)}
+.drop .txt{display:grid;gap:2px}
+#count{color:var(--ink);font-size:15px;font-weight:500}
+.drop small{color:var(--muted);font-size:14px}
 </style>
-<div class="wrap">
+<main>
 <header>
 <h1>Batch photo and video borders</h1>
 <p>Add one border color and thickness to every photo and video in a batch, then save them all at once. Videos keep their sound.</p>
 </header>
-
-<div class="app">
-<aside class="panel" aria-label="Border settings">
-  <div>
-    <label class="lab">Preview</label>
-    <div class="big" id="bigWrap"><span>Add photos or videos to see the border here.</span></div>
-  </div>
-  <div>
-    <label class="lab">Border color</label>
-    <div class="row" id="swatches"></div>
-    <div class="row" style="margin-top:10px">
-      <input type="color" id="color" value="#ffffff" aria-label="Custom color">
-      <input type="text" id="hex" value="#FFFFFF" maxlength="7" style="width:110px" aria-label="Hex color">
-    </div>
-  </div>
-
-  <div>
-    <label class="lab" for="thick">Thickness</label>
-    <div class="row">
-      <input type="range" id="thick" min="0" max="20" step="0.1" value="3.2">
-      <input type="number" id="thickNum" min="0" step="0.1" value="3.2" aria-label="Thickness value">
-    </div>
-    <div class="row" style="margin-top:8px">
-      <div class="seg" role="group" aria-label="Thickness unit">
-        <button type="button" id="uPct" aria-pressed="true">% of photo</button>
-        <button type="button" id="uPx" aria-pressed="false">Pixels</button>
-      </div>
-    </div>
-    <p class="hint" id="unitHint">% keeps borders looking the same on big and small photos.</p>
-  </div>
-
-  <div>
-    <label class="lab">Border placement</label>
-    <div class="seg" role="group" aria-label="Border placement">
-      <button type="button" id="pOut" aria-pressed="true">Add around</button>
-      <button type="button" id="pIn" aria-pressed="false">Inside edge</button>
-    </div>
-    <p class="hint" id="placeHint">Photo stays whole; final image gets bigger.</p>
-  </div>
-
-  <div>
-    <h2>Presets</h2>
-    <div class="row">
-      <input type="text" id="preName" placeholder="Preset name" style="flex:1" aria-label="Preset name">
-      <button type="button" id="preSave">Save</button>
-    </div>
-    <div class="presets" id="presets" style="margin-top:10px"></div>
-    <p class="hint" id="preNote">Presets stay in this browser on this device.</p>
-  </div>
-</aside>
-
-<main>
-<style>
-.drop{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;display:grid;gap:10px;justify-items:center}
-.drop.over{border-color:var(--acc);background:var(--soft)}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
-.bar .grow{flex:1 1 140px;color:var(--mute);font-size:14px}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.card{background:var(--soft);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start}
-.card canvas{width:100%;height:auto;display:block;border-radius:4px;box-shadow:0 1px 4px rgb(0 0 0/.15)}
-.card .fn{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .acts{display:flex;gap:6px}
-.card .acts button{flex:1;min-height:38px;padding:0 8px;font-size:14px}
-.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;display:none}
-.prog i{display:block;height:100%;width:0;background:var(--acc)}
-#ready{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}#ready[hidden]{display:none}
-#msg{font-size:14px;min-height:1.5em;margin:6px 0 0}
-.empty{color:var(--mute);text-align:center;padding:30px 10px}
-</style>
 <div class="drop" id="drop">
-  <strong style="font-size:18px">Add a batch of photos or videos</strong>
-  <span style="color:var(--mute);font-size:14px">Photos: JPEG, PNG or WebP. Videos: MP4 or MOV. Drag them here or pick them.</span>
-  <button type="button" class="pri" id="pick">Choose files</button>
+  <button type="button" class="pri" id="pick">Choose photos or videos</button>
   <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+  <span class="txt"><span id="count">Nothing added yet</span><small>Photos: JPEG, PNG or WebP. Videos: MP4 or MOV.</small></span>
 </div>
 
-<div class="bar">
-  <span class="grow" id="count">No photos yet</span>
-  <button type="button" id="clear" disabled>Clear batch</button>
+<style>
+.colors{margin-top:22px}
+.swrow{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:inline-flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;padding:0 14px 0 8px}
+.sw i{width:28px;height:28px;border-radius:6px;display:block;border:1px solid #0003}
+.sw[aria-pressed=true]{border:2px solid var(--acc);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
+input[type=text],input[type=number]{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+#thickNum{width:90px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--bg);color:var(--ink);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg);font-weight:600}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+.size{margin-top:22px;display:grid;gap:16px}
+.size .lab{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+</style>
+<section class="colors">
+<h2>Border color</h2>
+<div class="swrow" id="swatches" role="group" aria-label="Border color"></div>
+<div class="row" style="margin-top:10px">
+  <input type="color" id="color" value="#ffffff" aria-label="Custom color">
+  <input type="text" id="hex" value="#FFFFFF" maxlength="7" style="width:110px" aria-label="Hex color">
+  <span class="hint" style="margin:0">Or pick any color</span>
+</div>
+</section>
+
+<section class="size">
+<h2 style="margin:0">Border size</h2>
+<div>
+  <label class="lab" for="thick">Thickness</label>
+  <div class="row">
+    <input type="range" id="thick" min="0" max="20" step="0.1" value="3.2">
+    <input type="number" id="thickNum" min="0" step="0.1" value="3.2" aria-label="Thickness value">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <div class="seg" role="group" aria-label="Thickness unit">
+      <button type="button" id="uPct" aria-pressed="true">% of photo</button>
+      <button type="button" id="uPx" aria-pressed="false">Pixels</button>
+    </div>
+  </div>
+  <p class="hint" id="unitHint">% keeps borders looking the same on big and small photos.</p>
+</div>
+<div>
+  <span class="lab">Border placement</span>
+  <div class="seg" role="group" aria-label="Border placement">
+    <button type="button" id="pOut" aria-pressed="true">Add around</button>
+    <button type="button" id="pIn" aria-pressed="false">Inside edge</button>
+  </div>
+  <p class="hint" id="placeHint">Photo stays whole; final image gets bigger.</p>
+</div>
+</section>
+
+<style>
+.out{margin-top:24px;display:grid;gap:14px}
+.big{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:160px;display:grid;place-items:center;padding:12px;max-width:640px;width:100%}
+.big span{color:var(--muted);font-size:15px;text-align:center;padding:16px}
+.big canvas{max-width:100%;max-height:420px;width:auto;height:auto;display:block;box-shadow:0 1px 4px rgb(0 0 0/.15)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prog{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+#ready{display:flex;flex-wrap:wrap;gap:10px}#ready[hidden]{display:none}
+#msg{font-size:15px;color:var(--muted);min-height:1.5em;margin:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.card{background:var(--panel);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start}
+.card canvas{width:100%;height:auto;display:block;border-radius:4px;box-shadow:0 1px 4px rgb(0 0 0/.15)}
+.card .fn{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .acts{gap:6px;flex-wrap:nowrap}
+.card .acts button{flex:1;min-height:38px;padding:0 8px;font-size:14px}
+.empty{color:var(--muted);text-align:center;padding:20px 10px;margin:0}
+</style>
+<section class="out">
+<div class="big" id="bigWrap"><span>Add photos or videos to see the border here.</span></div>
+<div class="acts">
   <button type="button" class="pri" id="zip" disabled>Save all</button>
+  <button type="button" id="clear" disabled>Clear batch</button>
 </div>
 <div class="prog" id="prog"><i></i></div>
-<div id="ready" class="ready" hidden>
+<div id="ready" hidden>
   <button type="button" class="pri" id="shareBtn">Save to Photos</button>
   <button type="button" id="zipBtn">Download .zip</button>
   <button type="button" id="readyX" aria-label="Dismiss">Done</button>
 </div>
 <p id="msg" role="status"></p>
-
 <div class="grid" id="grid"><p class="empty">Your bordered photos and videos will appear here.</p></div>
+</section>
+
+<style>
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.presets{display:grid;gap:8px}
+.pre{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
+.pre .dot{width:22px;height:22px;border-radius:5px;flex:none;border:1px solid var(--line)}
+.pre .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;text-align:start;padding:0 4px;color:var(--ink)}
+.pre .del{min-height:36px;padding:0 10px;font-weight:400}
+</style>
+<details>
+<summary>Presets</summary>
+<div class="row">
+  <input type="text" id="preName" placeholder="Preset name" style="flex:1" aria-label="Preset name">
+  <button type="button" id="preSave">Save</button>
+</div>
+<div class="presets" id="presets" style="margin-top:10px"></div>
+<p class="hint" id="preNote">Presets stay in this browser on this device.</p>
+</details>
 </main>
-</div>
-</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
