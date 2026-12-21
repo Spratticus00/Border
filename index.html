@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch photo and video borders</title>
+<meta name="claude:search" content="A tool for adding the same colored border to every photo and video in a batch. Upload many photos and videos, pick one border color and thickness, preview them all in a grid, and download them as a zip or one at a time. Border settings can be saved as named presets for later batches. Similar to a bulk photo frame or matting tool.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Border">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14161a,#eef0f3);--soft:light-dark(#f2f3f5,#1d2025);--line:light-dark(#d9dce1,#33373e);--mute:light-dark(#5b616b,#a3a9b3);--acc:#e8452c;--accInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700}
+h2{font-size:18px;margin:0 0 10px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header p{margin:0;color:var(--mute);max-width:60ch}
+.app{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin-top:18px}
+@media(min-width:900px){.app{grid-template-columns:340px minmax(0,1fr)}.panel{position:sticky;top:12px;align-self:start}}
+.panel{background:var(--soft);border-radius:16px;padding:18px;display:grid;gap:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label.lab{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+.sw{display:inline-flex;align-items:center;gap:8px;padding:0 12px 0 8px;background:var(--bg);font-weight:500}
+.sw i{width:24px;height:24px;border-radius:6px;display:block;border:1px solid #0003}
+.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
+input[type=text],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+#thickNum{width:90px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.presets{display:grid;gap:8px}
+.big{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:120px;display:grid;place-items:center;padding:10px}
+.big span{color:var(--mute);font-size:14px;text-align:center}
+.big canvas{max-width:100%;max-height:260px;width:auto;height:auto;display:block;box-shadow:0 1px 4px rgb(0 0 0/.15)}
+@media(max-width:899px){.app main{order:-1}}
+.pre{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
+.pre .dot{width:22px;height:22px;border-radius:5px;flex:none;border:1px solid var(--line)}
+.pre .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;text-align:start;padding:0 4px}
+.pre .del{min-height:36px;padding:0 10px;font-weight:400}
+</style>
+<div class="wrap">
+<header>
+<h1>Batch photo and video borders</h1>
+<p>Add one border color and thickness to every photo and video in a batch, then save them all at once. Videos keep their sound.</p>
+</header>
+
+<div class="app">
+<aside class="panel" aria-label="Border settings">
+  <div>
+    <label class="lab">Preview</label>
+    <div class="big" id="bigWrap"><span>Add photos or videos to see the border here.</span></div>
+  </div>
+  <div>
+    <label class="lab">Border color</label>
+    <div class="row" id="swatches"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="color" id="color" value="#ffffff" aria-label="Custom color">
+      <input type="text" id="hex" value="#FFFFFF" maxlength="7" style="width:110px" aria-label="Hex color">
+    </div>
+  </div>
+
+  <div>
+    <label class="lab" for="thick">Thickness</label>
+    <div class="row">
+      <input type="range" id="thick" min="0" max="20" step="0.1" value="3.2">
+      <input type="number" id="thickNum" min="0" step="0.1" value="3.2" aria-label="Thickness value">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="seg" role="group" aria-label="Thickness unit">
+        <button type="button" id="uPct" aria-pressed="true">% of photo</button>
+        <button type="button" id="uPx" aria-pressed="false">Pixels</button>
+      </div>
+    </div>
+    <p class="hint" id="unitHint">% keeps borders looking the same on big and small photos.</p>
+  </div>
+
+  <div>
+    <label class="lab">Border placement</label>
+    <div class="seg" role="group" aria-label="Border placement">
+      <button type="button" id="pOut" aria-pressed="true">Add around</button>
+      <button type="button" id="pIn" aria-pressed="false">Inside edge</button>
+    </div>
+    <p class="hint" id="placeHint">Photo stays whole; final image gets bigger.</p>
+  </div>
+
+  <div>
+    <h2>Presets</h2>
+    <div class="row">
+      <input type="text" id="preName" placeholder="Preset name" style="flex:1" aria-label="Preset name">
+      <button type="button" id="preSave">Save</button>
+    </div>
+    <div class="presets" id="presets" style="margin-top:10px"></div>
+    <p class="hint" id="preNote">Presets stay in this browser on this device.</p>
+  </div>
+</aside>
+
+<main>
+<style>
+.drop{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;display:grid;gap:10px;justify-items:center}
+.drop.over{border-color:var(--acc);background:var(--soft)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.bar .grow{flex:1 1 140px;color:var(--mute);font-size:14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.card{background:var(--soft);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start}
+.card canvas{width:100%;height:auto;display:block;border-radius:4px;box-shadow:0 1px 4px rgb(0 0 0/.15)}
+.card .fn{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .acts{display:flex;gap:6px}
+.card .acts button{flex:1;min-height:38px;padding:0 8px;font-size:14px}
+.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+#ready{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}#ready[hidden]{display:none}
+#msg{font-size:14px;min-height:1.5em;margin:6px 0 0}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+</style>
+<div class="drop" id="drop">
+  <strong style="font-size:18px">Add a batch of photos or videos</strong>
+  <span style="color:var(--mute);font-size:14px">Photos: JPEG, PNG or WebP. Videos: MP4 or MOV. Drag them here or pick them.</span>
+  <button type="button" class="pri" id="pick">Choose files</button>
+  <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+</div>
+
+<div class="bar">
+  <span class="grow" id="count">No photos yet</span>
+  <button type="button" id="clear" disabled>Clear batch</button>
+  <button type="button" class="pri" id="zip" disabled>Save all</button>
+</div>
+<div class="prog" id="prog"><i></i></div>
+<div id="ready" class="ready" hidden>
+  <button type="button" class="pri" id="shareBtn">Save to Photos</button>
+  <button type="button" id="zipBtn">Download .zip</button>
+  <button type="button" id="readyX" aria-label="Dismiss">Done</button>
+</div>
+<p id="msg" role="status"></p>
+
+<div class="grid" id="grid"><p class="empty">Your bordered photos and videos will appear here.</p></div>
+</main>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+// Liturgical colors, same as the Bulletin square image tool
+const SW=[['#1D4FB8','Blue'],['#5E3A6E','Purple'],['#00843D','Green'],['#FFFFFF','White'],['#D4A017','Gold'],['#E0201B','Scarlet'],['#B00020','Red'],['#000000','Black']];
+const KEY='pb-settings-v2',PKEY='pb-presets-v1';
+const st={color:'#FFFFFF',thick:3.2,unit:'pct',place:'out'}; // 3.2% around = Bulletin tool's 65px on 2160px
+let photos=[],presets=[],downloads=null;
+
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+Object.assign(st,load(KEY,{}));presets=load(PKEY,[]);
+if(!Array.isArray(presets))presets=[];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okHex=h=>/^#[0-9a-f]{6}$/i.test(h);
+
+// border width in px for an image of w x h
+const bw=(w,h)=>st.unit==='pct'?Math.round(Math.min(w,h)*st.thick/100):Math.round(st.thick);
+
+// scale: output pixels per source pixel
+function geom(w,h,scale,even){
+  const b=bw(w,h)*scale,W=w*scale,H=h*scale,out=st.place==='out';
+  let cw=Math.max(1,Math.round(out?W+2*b:W)),ch=Math.max(1,Math.round(out?H+2*b:H));
+  if(even){cw+=cw%2;ch+=ch%2} // video encoders want even sizes
+  return {b,W,H,cw,ch,out,scale};
+}
+function paint(c,src,w,h,g){
+  const {b,W,H,cw,ch,out,scale}=g;
+  c.fillStyle=st.color;c.fillRect(0,0,cw,ch);
+  if(out)c.drawImage(src,b,b,W,H);
+  else{
+    // inside: keep size, crop edges under the border
+    const sb=b/scale;
+    if(W-2*b>0&&H-2*b>0)c.drawImage(src,sb,sb,w-2*sb,h-2*sb,b,b,W-2*b,H-2*b);
+  }
+}
+function draw(cv,src,w,h,scale){
+  const g=geom(w,h,scale);cv.width=g.cw;cv.height=g.ch;paint(cv.getContext('2d'),src,w,h,g);
+}
+
+function syncUI(){
+  $('color').value=st.color;$('hex').value=st.color.toUpperCase();
+  $('thick').max=st.unit==='pct'?20:400;$('thick').step=st.unit==='pct'?0.1:1;
+  $('thick').value=st.thick;$('thickNum').value=st.thick;
+  $('uPct').setAttribute('aria-pressed',st.unit==='pct');$('uPx').setAttribute('aria-pressed',st.unit==='px');
+  $('pOut').setAttribute('aria-pressed',st.place==='out');$('pIn').setAttribute('aria-pressed',st.place==='in');
+  $('unitHint').textContent=st.unit==='pct'?'% of the shorter side, so borders look the same on big and small photos.':'Exact pixels on every photo, whatever its size.';
+  $('placeHint').textContent=st.place==='out'?'Photo stays whole; final image gets bigger.':'Keeps original size; border covers the outer edge.';
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===st.color.toUpperCase()));
+  save(KEY,st);
+}
+function drawBig(){
+  const w=$('bigWrap'),p=photos[0];
+  if(!p){w.innerHTML='<span>Add photos or videos to see the border here.</span>';return}
+  let c=w.querySelector('canvas');if(!c){c=document.createElement('canvas');w.replaceChildren(c)}
+  draw(c,p.thumb,p.w,p.h,p.scale);
+}
+function refresh(){syncUI();photos.forEach(p=>draw(p.cv,p.thumb,p.w,p.h,p.scale));drawBig()}
+
+$('swatches').innerHTML=SW.map(([c,n])=>`<button type="button" class="sw" data-c="${c}" aria-label="${n}"><i style="background:${c}"></i>${n}</button>`).join('');
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){st.color=b.dataset.c;refresh()}});
+$('color').addEventListener('input',e=>{st.color=e.target.value.toUpperCase();refresh()});
+$('hex').addEventListener('change',e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(okHex(v)){st.color=v.toUpperCase()}refresh()});
+const setT=v=>{v=parseFloat(v);if(!isFinite(v)||v<0)v=0;st.thick=v;refresh()};
+$('thick').addEventListener('input',e=>setT(e.target.value));
+$('thickNum').addEventListener('change',e=>setT(e.target.value));
+$('uPct').onclick=()=>{if(st.unit!=='pct'){st.unit='pct';st.thick=3.2;refresh()}};
+$('uPx').onclick=()=>{if(st.unit!=='px'){st.unit='px';st.thick=65;refresh()}};
+// keep the Bulletin match when switching placement: 3.2% around = 3% inside
+$('pOut').onclick=()=>{if(st.place!=='out'&&st.unit==='pct'&&st.thick===3)st.thick=3.2;st.place='out';refresh()};
+$('pIn').onclick=()=>{if(st.place!=='in'&&st.unit==='pct'&&st.thick===3.2)st.thick=3;st.place='in';refresh()};
+
+// presets
+function renderPresets(){
+  $('presets').innerHTML=presets.length?presets.map((p,i)=>`<div class="pre"><span class="dot" style="background:${okHex(p.color)?p.color:'#fff'}"></span><button type="button" class="nm" data-i="${i}" title="Use preset">${esc(p.name)} <span style="color:var(--mute);font-weight:400">· ${esc(p.thick)}${p.unit==='pct'?'%':'px'}${p.place==='in'?' inside':''}</span></button><button type="button" class="del" data-d="${i}" aria-label="Delete preset ${esc(p.name)}">Delete</button></div>`).join(''):'<p class="hint" style="margin:0">No presets yet. Set a color and thickness, name it, and tap Save.</p>';
+}
+$('preSave').onclick=()=>{
+  const name=$('preName').value.trim()||`${st.color} ${st.thick}${st.unit==='pct'?'%':'px'}`;
+  const p={name,color:st.color,thick:st.thick,unit:st.unit,place:st.place};
+  const i=presets.findIndex(x=>x.name===name);
+  if(i>=0)presets[i]=p;else presets.push(p);
+  save(PKEY,presets);$('preName').value='';renderPresets();
+  $('msg').textContent=`Saved preset “${name}”.`;
+};
+$('presets').addEventListener('click',e=>{
+  const u=e.target.closest('[data-i]'),d=e.target.closest('[data-d]');
+  if(d){const p=presets[+d.dataset.d];if(d.dataset.sure){presets.splice(+d.dataset.d,1);save(PKEY,presets);renderPresets();$('msg').textContent=`Deleted “${p.name}”.`}else{d.dataset.sure=1;d.textContent='Sure?';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Delete'}},3000)}return}
+  if(u){const p=presets[+u.dataset.i];Object.assign(st,{color:p.color,thick:p.thick,unit:p.unit,place:p.place||'out'});refresh();$('msg').textContent=`Using “${p.name}”.`}
+});
+
+// loading photos
+const loadImg=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>res({img:i,url:u});i.onerror=()=>{URL.revokeObjectURL(u);rej()};i.src=u});
+const isVid=f=>f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(f.name);
+// hidden stage keeps videos attached to the page so every browser decodes their frames
+const stage=document.createElement('div');stage.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none';document.body.append(stage);
+function loadVid(f){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(f),v=document.createElement('video');
+    v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
+    const fail=()=>{v.remove();URL.revokeObjectURL(u);rej(new Error('video'))};
+    let ok=false;
+    const done=()=>{if(ok)return;ok=true;clearTimeout(to);clearTimeout(kick);v.onseeked=v.ontimeupdate=null;res({v,url:u})};
+    // iPhone often won't fetch frames until the video plays, so nudge it (muted) if seeking stalls
+    const kick=setTimeout(()=>{if(!ok&&v.readyState>=1){v.ontimeupdate=()=>{v.pause();done()};v.play().catch(()=>{})}},2500);
+    const to=setTimeout(()=>{if(!ok){if(v.readyState>=1&&v.videoWidth){done()}else fail()}},15000);
+    v.onerror=()=>{clearTimeout(to);clearTimeout(kick);if(!ok)fail()};
+    v.onloadedmetadata=()=>{v.currentTime=Math.min(0.1,(v.duration||1)/2)};
+    v.onseeked=done;
+    stage.append(v);v.src=u;v.load();
+  });
+}
+const fmtDur=s=>{s=Math.round(s||0);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+async function add(files){
+  files=[...files].filter(f=>f.type.startsWith('image/')||isVid(f)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+  if(!files.length)return;
+  if(!photos.length)$('grid').innerHTML='';
+  let bad=0,badVid=0;
+  for(const f of files){
+    try{
+      const vid=isVid(f);
+      let src,w,h,url,dur=0;
+      if(vid){const r=await loadVid(f);src=r.v;url=r.url;w=src.videoWidth;h=src.videoHeight;dur=src.duration;if(!w||!h)throw new Error('video')}
+      else{const r=await loadImg(f);src=r.img;url=r.url;w=src.naturalWidth;h=src.naturalHeight}
+      const s=Math.min(1,480/Math.max(w,h));
+      const t=document.createElement('canvas');t.width=Math.round(w*s);t.height=Math.round(h*s);
+      t.getContext('2d').drawImage(src,0,0,t.width,t.height);
+      if(vid)src.remove();
+      const p={id:Math.random().toString(36).slice(2),file:f,url,w,h,scale:s,thumb:t,vid,dur};
+      const card=document.createElement('div');card.className='card';card.dataset.id=p.id;
+      p.cv=document.createElement('canvas');
+      const fn=document.createElement('div');fn.className='fn';fn.textContent=(vid?`Video ${fmtDur(dur)} · `:'')+f.name;
+      const acts=document.createElement('div');acts.className='acts';
+      acts.innerHTML='<button type="button" data-a="dl">Save</button><button type="button" data-a="rm">Remove</button>';
+      card.append(p.cv,fn,acts);$('grid').append(card);
+      draw(p.cv,t,w,h,s);photos.push(p);
+    }catch(e){if(isVid(f))badVid++;else bad++}
+  }
+  updCount();
+  const m=[];
+  if(bad)m.push(`${bad} photo${bad>1?'s':''} couldn't be opened (HEIC photos may need converting to JPEG first).`);
+  if(badVid)m.push(`${badVid} video${badVid>1?'s':''} couldn't be opened in this browser.`);
+  $('msg').textContent=m.join(' ');
+}
+function updCount(){
+  const n=photos.length,nv=photos.filter(p=>p.vid).length,ni=n-nv;
+  const parts=[];if(ni)parts.push(`${ni} photo${ni>1?'s':''}`);if(nv)parts.push(`${nv} video${nv>1?'s':''}`);
+  $('count').textContent=n?`${parts.join(' and ')} in this batch`:'Nothing added yet';
+  $('zip').disabled=!n;$('clear').disabled=!n;
+  drawBig();
+  if(!n)$('grid').innerHTML='<p class="empty">Your bordered photos and videos will appear here.</p>';
+}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{add(e.target.files);e.target.value=''};
+const dz=$('drop');
+['dragenter','dragover'].forEach(x=>dz.addEventListener(x,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(x=>dz.addEventListener(x,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>add(e.dataTransfer.files));
+$('clear').onclick=()=>{photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];updCount();$('msg').textContent=''};
+
+// full-size render
+const outName=f=>{const base=f.name.replace(/\.[^.]+$/,'');const jpg=/jpe?g/i.test(f.type)||/\.jpe?g$/i.test(f.name);return {name:`${base}-border.${jpg?'jpg':'png'}`,type:jpg?'image/jpeg':'image/png'}};
+// ---- video: play once into a bordered canvas and record it, with the sound ----
+let actx=null;
+// start the sound engine during the tap, so browsers let videos play with sound later
+function unlock(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+const vType=()=>{
+  if(!window.MediaRecorder)return null;
+  for(const t of['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])
+    if(MediaRecorder.isTypeSupported(t))return t;
+  return null;
+};
+const MAXV=1920; // longest side of a bordered video, so recording keeps up on phones
+async function renderVideo(p,onProg){
+  const type=vType();
+  const cv0=document.createElement('canvas');
+  if(!type||!cv0.captureStream)throw new Error('novideo');
+  const {v,url}=await loadVid(p.file);
+  const g0=geom(p.w,p.h,1),k=Math.min(1,MAXV/Math.max(g0.cw,g0.ch));
+  const g=geom(p.w,p.h,k,true);
+  cv0.width=g.cw;cv0.height=g.ch;
+  const c=cv0.getContext('2d');paint(c,v,p.w,p.h,g);
+  const stream=cv0.captureStream(30);
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')await actx.resume();
+    const srcN=actx.createMediaElementSource(v),dest=actx.createMediaStreamDestination();
+    srcN.connect(dest);v.muted=false;
+    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }catch(e){v.muted=true}
+  const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:Math.min(16e6,Math.round(g.cw*g.ch*30*0.15)),audioBitsPerSecond:160000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const done=new Promise(r=>rec.onstop=r);
+  let live=true;
+  const tick=()=>{if(!live)return;paint(c,v,p.w,p.h,g);onProg&&onProg(Math.min(1,v.currentTime/(p.dur||v.duration||1)));
+    if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(tick);else requestAnimationFrame(tick)};
+  v.currentTime=0;
+  await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});
+  rec.start(1000);
+  try{await v.play()}catch(e){
+    // browser refused sound playback here: keep going without the sound
+    v.muted=true;p.noAudio=true;
+    try{await v.play()}catch(e2){live=false;rec.stop();v.remove();URL.revokeObjectURL(url);throw new Error('play')}
+  }
+  tick();
+  if(!v.requestVideoFrameCallback){/* rAF fallback already running */}
+  // keep painting on a timer too, in case frame callbacks pause
+  const iv=setInterval(()=>{if(live)paint(c,v,p.w,p.h,g)},1000/30);
+  await new Promise(r=>{v.onended=r;v.onerror=r});
+  await new Promise(r=>setTimeout(r,200));
+  live=false;clearInterval(iv);rec.stop();await done;
+  stream.getTracks().forEach(t=>t.stop());v.remove();URL.revokeObjectURL(url);cv0.width=cv0.height=0;
+  const ext=type.startsWith('video/mp4')?'mp4':'webm';
+  const blob=new Blob(chunks,{type:type.split(';')[0]});
+  if(!blob.size)throw new Error('encode');
+  return {blob,name:`${p.file.name.replace(/\.[^.]+$/,'')}-border.${ext}`};
+}
+
+// ---- fast video path: decode frames, add border, re-encode at full size and frame rate; sound copied untouched ----
+const MB_URL='https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs';
+let MBp=null;const loadMB=()=>MBp||(MBp=import(MB_URL).catch(e=>{MBp=null;throw e}));
+const canFast=()=>'VideoEncoder' in window&&'VideoDecoder' in window&&'OffscreenCanvas' in window;
+async function renderVideoFast(p,onProg){
+  const MB=await loadMB();
+  const input=new MB.Input({source:new MB.BlobSource(p.file),formats:MB.ALL_FORMATS});
+  const vt=await input.getPrimaryVideoTrack();
+  if(!vt)throw new Error('fallback');
+  if(!(await vt.canDecode()))throw new Error('fallback');
+  const W=await vt.getDisplayWidth(),H=await vt.getDisplayHeight();
+  const g=geom(W,H,1,true);
+  // match the source bitrate, scaled up for the added border area, so picture quality is kept
+  let src=0;try{src=(await vt.computePacketStats(300)).averageBitrate||0}catch(e){}
+  const area=(g.cw*g.ch)/(W*H);
+  const bitrate=Math.round(Math.min(200e6,Math.max(src*1.1,g.cw*g.ch*30*0.1)*area));
+  let codec='avc';
+  const sc=await vt.getCodec().catch(()=>null);
+  if(sc==='hevc'&&await MB.canEncodeVideo('hevc',{width:g.cw,height:g.ch,bitrate}).catch(()=>false))codec='hevc';
+  if(codec==='avc'&&!(await MB.canEncodeVideo('avc',{width:g.cw,height:g.ch,bitrate}).catch(()=>false)))throw new Error('fallback');
+  const oc=new OffscreenCanvas(g.cw,g.ch),ctx=oc.getContext('2d');
+  const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
+  const conv=await MB.Conversion.init({input,output,
+    video:{forceTranscode:true,allowTransformationMetadata:false,codec,bitrate,processedWidth:g.cw,processedHeight:g.ch,
+      process:sample=>{
+        ctx.fillStyle=st.color;ctx.fillRect(0,0,g.cw,g.ch);
+        if(g.out)sample.draw(ctx,g.b,g.b,W,H);
+        else{ // inside: the border covers the outer edge of the picture
+          sample.draw(ctx,0,0,W,H);ctx.fillStyle=st.color;
+          ctx.fillRect(0,0,g.cw,g.b);ctx.fillRect(0,g.ch-g.b,g.cw,g.b);ctx.fillRect(0,0,g.b,g.ch);ctx.fillRect(g.cw-g.b,0,g.b,g.ch);
+        }
+        return oc;
+      }}});
+  if(!conv.isValid)throw new Error('fallback');
+  conv.onProgress=f=>onProg&&onProg(f);
+  await conv.execute();
+  onProg&&onProg(1);
+  return {blob:new Blob([output.target.buffer],{type:'video/mp4'}),name:`${p.file.name.replace(/\.[^.]+$/,'')}-border.mp4`};
+}
+
+async function render(p,onProg){
+  if(p.vid){
+    if(canFast()&&!/\.webm$/i.test(p.file.name)){
+      try{return await renderVideoFast(p,onProg)}catch(e){console.warn('fast video path failed, using playback',e)}
+    }
+    return renderVideo(p,onProg);
+  }
+  const {img}=await loadImg(p.file).catch(()=>({img:null}));
+  if(!img)throw new Error('open');
+  const cv=document.createElement('canvas');draw(cv,img,p.w,p.h,1);
+  const o=outName(p.file);
+  const blob=await new Promise(r=>cv.toBlob(r,o.type,0.93));
+  URL.revokeObjectURL(img.src);cv.width=cv.height=0;
+  if(!blob)throw new Error('encode');
+  return {blob,name:o.name};
+}
+const why=e=>e?.message==='novideo'?'This browser can’t record video. Try Safari or Chrome.':e?.message==='play'?'The video wouldn’t play. Tap Save again to retry.':e?.message==='video'?'That video couldn’t be opened.':({declined:'Save cancelled.',rate_limited:'A save is already waiting for you to confirm.',host_unavailable:'This app can’t save files here. Open the page in a browser to save.'}[e?.code]||'Couldn’t save the file.');
+
+// ---- saving: Claude's save prompt inside Claude; browser download or share sheet everywhere else ----
+const canShareFiles=fs=>{try{return !downloads&&!!navigator.canShare&&navigator.canShare({files:fs})}catch(e){return false}};
+const mimeOf=n=>/\.jpe?g$/i.test(n)?'image/jpeg':/\.png$/i.test(n)?'image/png':/\.mp4$/i.test(n)?'video/mp4':/\.webm$/i.test(n)?'video/webm':/\.zip$/i.test(n)?'application/zip':'application/octet-stream';
+async function saveBlob(blob,name){
+  if(downloads){await downloads.save({filename:name,data:blob});return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+let ready=[];
+function offer(files,label){
+  // share sheet needs a fresh tap, so show a button once the files are ready
+  ready=files;$('ready').hidden=false;$('shareBtn').textContent=label;
+  $('zipBtn').hidden=files.length<2;
+}
+$('shareBtn').onclick=async()=>{
+  try{await navigator.share({files:ready});$('msg').textContent='Done.'}
+  catch(e){if(e&&e.name!=='AbortError')$('msg').textContent='Couldn’t open the share sheet. Use Download instead.'}
+};
+$('zipBtn').onclick=async()=>{
+  $('msg').textContent='Building zip…';
+  try{const z=new JSZip();ready.forEach(f=>z.file(f.name,f));await saveBlob(await z.generateAsync({type:'blob',compression:'STORE'}),zipName());$('msg').textContent='Zip downloaded.'}
+  catch(e){$('msg').textContent='Couldn’t build the zip.'}
+};
+$('readyX').onclick=()=>{ready=[];$('ready').hidden=true};
+const zipName=()=>{const d=new Date();return `bordered-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`};
+
+$('grid').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const id=b.closest('.card').dataset.id,i=photos.findIndex(p=>p.id===id),p=photos[i];
+  if(b.dataset.a==='rm'){URL.revokeObjectURL(p.url);photos.splice(i,1);b.closest('.card').remove();updCount();return}
+  if(p.vid)unlock();
+  b.disabled=true;$('msg').textContent=p.vid?'Adding border to video… keep this screen open.':'Preparing full-size image…';
+  try{
+    const r=await render(p,f=>{$('msg').textContent=`Adding border to video: ${Math.round(f*100)}% · keep this screen open.`});
+    const file=new File([r.blob],r.name,{type:mimeOf(r.name)});
+    if(canShareFiles([file])){offer([file],p.vid?'Save video to Photos':'Save photo to Photos');$('msg').textContent=`${r.name} is ready.`}
+    else{await saveBlob(r.blob,r.name);$('msg').textContent=`Saved ${r.name}.`}
+  }catch(err){$('msg').textContent=why(err)}
+  b.disabled=false;
+});
+
+$('zip').onclick=async()=>{
+  unlock();
+  const bar=$('prog'),fill=bar.firstElementChild,used={},files=[];
+  $('zip').disabled=true;bar.style.display='block';$('ready').hidden=true;
+  try{
+    const N=photos.length;
+    for(let i=0;i<N;i++){
+      const p=photos[i];
+      $('msg').textContent=`Adding borders: ${i+1} of ${N}${p.vid?' (keep this screen open)':''}`;
+      const r=await render(p,f=>{$('msg').textContent=`Adding borders: ${i+1} of ${N} · video ${Math.round(f*100)}% · keep this screen open`;fill.style.width=((i+f)/N*90)+'%'});
+      let n=r.name;if(used[n]){n=n.replace(/(\.\w+)$/,`-${used[n]+1}$1`)}used[r.name]=(used[r.name]||0)+1;
+      files.push(new File([r.blob],n,{type:mimeOf(n)}));fill.style.width=((i+1)/N*90)+'%';
+    }
+    const na=photos.filter(p=>p.noAudio).length,note=na?` ${na} video${na>1?'s have':' has'} no sound because this browser blocked it.`:'';
+    if(canShareFiles(files)){
+      fill.style.width='100%';offer(files,`Save ${N} to Photos`);
+      $('msg').textContent=`${N} bordered file${N>1?'s are':' is'} ready.`+note;
+    }else{
+      if(!window.JSZip)throw new Error('zip');
+      $('msg').textContent='Building zip…';
+      const z=new JSZip();files.forEach(f=>z.file(f.name,f));
+      const blob=await z.generateAsync({type:'blob',compression:'STORE'});
+      fill.style.width='100%';
+      await saveBlob(blob,zipName());
+      $('msg').textContent=`Saved ${N} bordered file${N>1?'s':''}.`+note;
+    }
+  }catch(err){$('msg').textContent=err?.message==='zip'?'The zip tool didn’t load. Check your connection and reload.':why(err)}
+  $('zip').disabled=!photos.length;setTimeout(()=>{bar.style.display='none';fill.style.width='0'},800);
+};
+
+renderPresets();syncUI();updCount();
+(async()=>{if(!window.claude?.use)return;try{downloads=await window.claude.use('downloads')}catch(e){downloads=null}updCount()})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#preName').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
